@@ -1,0 +1,53 @@
+﻿字段标识,中文名,类型,必填,取值或枚举,分组,说明,依据层,是否必须从台账或名录或GIS关联
+work_order_id,工单号,string,是,,工单受理,企业唯一主键,C,否
+external_ticket_id,外部渠道单号,string,否,,工单受理,95598/App等外部单号，用于追溯,B/C,否
+source_channel,报修来源,enum,是,95598_phone|95598_web|app|wechat|oms_auto|manual|12398,工单受理,受理渠道。枚举为建议值，落地可用本地字典扩展,B/C,否
+accepted_at,受理时间,datetime,是,,工单受理,SLA起算点。ISO-8601，时区UTC+8。对应GB/T 28583自接到报修之时起,A,否
+reporter_name,报修人,string,否,,工单受理,注意隐私脱敏,C,否
+reporter_phone,联系电话,string,条件必填,,工单受理,现场沟通用,B/C,否
+customer_no,客户编号,string,强烈建议,,工单受理,用电户号，用于关联台账和重要用户名录,B/C,是，关联用户台账
+ownership_scope,产权责任初判,enum,是,utility|customer_internal|unknown,工单受理,用户内部故障应告知联系产权单位，不进入抢修路径优化（GB/T 28583）,A,否
+address_text,故障地址,string,是,,位置设备,导航显示名基础,B/C,否
+lon,经度,float,优化前必填,,位置设备,须与coord_system一致；高德用GCJ-02,C,优先GIS/关口，其次地理编码
+lat,纬度,float,优化前必填,,位置设备,须与coord_system一致,C,优先GIS/关口，其次地理编码
+coord_system,坐标系,enum,是,GCJ-02|BD-09|WGS-84,位置设备,与所选地图服务一致,C,否
+coord_source,坐标来源,enum,是,geocode|gis|manual_map|meter,位置设备,便于审计,C,否
+area_type,区域类型,enum,是,urban|rural|remote,位置设备,映射到达时限：城区45、农村90、边远120分钟,A,否，但应由营业区划分规则得出而非随意填写
+feeder_id,线路编号,string,建议,,位置设备,配电线路标识,C,是，电力GIS/OMS
+transformer_id,台区或配变编号,string,建议,,位置设备,台区/配变标识,C,是，电力GIS/OMS
+device_id,设备编号,string,否,,位置设备,杆塔、开关等,C,是，电力GIS/OMS
+voltage_class,电压等级粗分,enum,建议,hv_gt_1kv|lv_le_1kv|unknown,位置设备,与报修类型对应的粗分,B/C,否
+outage_category,停电原因大类,enum,建议,fault|planned|temp_outage|user_illegal|unknown,故障类型,故障停电与预安排等应区分；计划停电不用故障到达时限字段,A/C,否
+repair_type,报修类型,enum,是,hv_fault|lv_fault|power_quality|non_power|metering|charging,故障类型,建议枚举来自95598公开摘录，落地必须以本地系统字典为准,B,否
+symptom,故障现象,string_or_enum,是,,故障类型,停电、电压低、设备损坏等,A/C,否
+is_charging_facility,是否充电设施,bool,否,,故障类型,可能另派电动汽车/充电设施班组,B,否
+repair_urgency,报修紧急度,enum,是,urgent|normal,紧急度,日常工单分级，不是电力安全事故等级,B,否
+urgency_reason_codes,紧急理由码,string[],urgent时建议,,紧急度,可多选。公开摘录情形：人身伤亡风险、人员密集场所秩序混乱、严重环境污染、高危及重要客户重大损失或可靠供电、重要活动保电、较大经济损失、服务舆情风险。落地以本地制度为准,B,否
+affects_important_customer,是否影响高危或重要客户可靠供电,bool,建议,,紧急度,可用于建议将报修紧急度置为urgent,B,建议由名录关联推导，勿只靠手填
+safety_accident_flag,是否可能构成电力安全事故,enum,是,no|suspected|confirmed|na,安全事故,默认no或na。单点配电报修绝大多数达不到条例附表门槛,A,否
+accident_level,事故等级,enum,条件必填（flag为suspected或confirmed）,extraordinarily_serious|major|serious|general,安全事故,中文：特别重大、重大、较大、一般。须调度或安监按条例附表判定,A,是，调度/安监判定，非客服随手选择
+accident_basis_note,判定依据摘要,string,条件必填,,安全事故,减供负荷、停电用户比例等摘要,A,是，调度/安监填写
+priority_restore_required,是否适用优先恢复重要用户语境,bool,建议,,安全事故,条例中的事故应急恢复原则；日常多单排序可参考其精神，但不可把日常单标成事故,A,否
+is_important_user,是否重要电力用户,bool,是,,重要用户,未命中名录必须为false,A/B,是，重要用户名录
+important_user_grade,重要用户等级,enum,条件必填（是重要用户时）,special|class_i|class_ii|temporary|none,重要用户,特级、一级、二级、临时性。禁止手填冒充名录,A,是，重要用户名录
+important_user_list_id,名录条目ID,string,条件必填,,重要用户,政府或供电企业现行名录主键,B,是，重要用户名录
+industry_category,行业类别,enum,建议,healthcare|gov|transport|telecom|crowd|industry|other,重要用户,附录分类参考,A/B,建议从名录带出
+hospital_level,医院等级,enum,医疗用户时建议,tertiary|secondary|primary|unknown|na,重要用户,只记录医院等次（三级/二级/一级等），不等于自动套用国标重要用户等级。不得因是医院就按一级加权,A/B/C,建议从名录或卫生机构台账带出
+in_official_list,是否在当地公布或备案名录,bool,是,,重要用户,false则不得按重要用户加权,B,是，重要用户名录
+self_emergency_power_status,自备应急电源状态,enum,重要用户建议,available|failed|unknown|na,重要用户,已成功启动时可按配置略降到达紧迫度，但不改变名录等级U,A/C,否
+affected_customers_count,影响户数,int,否,,重要用户,有采集或OMS则填，>=0,B/C,建议OMS/采集
+affected_load_mw,影响负荷MW,float,否,,重要用户,事故研判用，日常可空,A,建议调度/OMS
+sla_arrive_minutes,到达时限分钟,int,是,45|90|120（默认映射，可按公布的营业区时限配置）,SLA导航,urban=45，rural=90，remote=120。来自GB/T 28583-2025,A,由area_type映射
+sla_deadline_at,到达截止时刻,datetime,是,,SLA导航,accepted_at + sla_arrive_minutes,C,计算字段
+sla_remain_minutes,剩余分钟,int,计算,,SLA导航,截止时刻减当前时刻，用于动态重优化和T分档,C,计算字段
+sla_restore_hours_avg,复电平均时限小时,float,否,,SLA导航,企业承诺口径示例：城区3、农村4。不替代到达现场时限,B,否
+nav_display_name,导航显示名,string,是,,SLA导航,调起官方导航时展示,C,否
+planned_seq,计划顺序,int,优化后写入,,SLA导航,求解器输出，从1开始,C,否，由优化器写入
+nav_status,导航或作业状态,enum,是,pending|en_route|arrived|completed|cancelled|skipped,SLA导航,逐站交棒状态机,C,否
+arrived_at,到场时间,datetime,否,,SLA导航,回单考核,B/C,否
+restored_at,复电时间,datetime,否,,SLA导航,回单考核,B/C,否
+required_skills,所需技能码,string[],建议,,班组车辆,如高压、带电作业、发电车，对接VROOM skills,C,否
+assigned_crew_id,已派班组,string,否,,班组车辆,预派则在优化中固定该班组,C,否
+vehicle_id,车辆,string,否,,班组车辆,,C,否
+service_minutes,预计现场处置时长分钟,int,建议,,班组车辆,工程估计，可配置默认值（示例低压30、高压60），不是国家标准,C,否
+needs_generator_truck,需发电车,bool,否,,班组车辆,自备电源失败等支援场景,C,否
