@@ -12,20 +12,22 @@ class PreferencesStore(context: Context) {
             DefaultNavApp.valueOf(sp.getString("nav", DefaultNavApp.AMAP.name)!!)
         }.getOrDefault(DefaultNavApp.AMAP),
         avoidCongestion = sp.getBoolean("avoid", false),
-        enableFaultSeverityWeight = sp.getBoolean("w_fault", false),
-        enableCustomerPriorityWeight = sp.getBoolean("w_customer", false),
         amapWebKey = sp.getString("amap_key", "") ?: "",
         returnToStart = sp.getBoolean("return", false),
+        enableGridScenario = sp.getBoolean("grid", false),
+        enableFaultSeverityWeight = sp.getBoolean("w_fault", false),
+        enableCustomerPriorityWeight = sp.getBoolean("w_customer", false),
     )
 
     fun save(s: AppSettings) {
         sp.edit()
             .putString("nav", s.defaultNavApp.name)
             .putBoolean("avoid", s.avoidCongestion)
-            .putBoolean("w_fault", s.enableFaultSeverityWeight)
-            .putBoolean("w_customer", s.enableCustomerPriorityWeight)
             .putString("amap_key", s.amapWebKey)
             .putBoolean("return", s.returnToStart)
+            .putBoolean("grid", s.enableGridScenario)
+            .putBoolean("w_fault", s.enableFaultSeverityWeight)
+            .putBoolean("w_customer", s.enableCustomerPriorityWeight)
             .apply()
     }
 }

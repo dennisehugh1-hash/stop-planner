@@ -1,9 +1,5 @@
 package com.gridrestore.app.domain
 
-/**
- * 层 A：到达时限来自 GB/T 28583-2025，不得改写默认数字。
- * 重要用户等级名称来自 GB/T 29328-2018。
- */
 object StatutorySla {
     const val URBAN_MINUTES = 45
     const val RURAL_MINUTES = 90
@@ -17,12 +13,13 @@ object StatutorySla {
 }
 
 object EvidenceNotes {
-    const val LAYER_A = "层A：国家标准/行政法规公开文本（时限、分级名称）"
-    const val LAYER_B = "层B：企业公开服务口径或地方办法（紧急/一般等）"
-    const val LAYER_C = "层C：工程实现参数（分值、罚系数），可配置，非国标分数"
+    const val LAYER_A = "层A：国家标准/行政法规公开文本（仅电网情景引用时限与分级名称）"
+    const val LAYER_B = "层B：企业公开服务口径或地方办法"
+    const val LAYER_C = "层C：工程实现参数（含用户三档优先级分值），可配置，非国标分数"
 }
 
-fun isRoutable(stop: Stop): Boolean {
+fun isRoutable(stop: Stop, gridScenario: Boolean): Boolean {
+    if (!gridScenario) return true
     if (stop.ownershipScope == OwnershipScope.CUSTOMER_INTERNAL) return false
     if (stop.outageCategory == OutageCategory.PLANNED) return false
     return true
@@ -47,8 +44,7 @@ fun userScore(stop: Stop, weights: EngineeringWeights, enableCustomerPriority: B
 
 fun remainRatio(elapsedMin: Double, slaMin: Int): Double {
     if (slaMin <= 0) return 0.0
-    val ratio = (slaMin - elapsedMin) / slaMin
-    return ratio.coerceIn(-1.0, 2.0)
+    return ((slaMin - elapsedMin) / slaMin).coerceIn(-1.0, 2.0)
 }
 
 fun timePressure(ratio: Double, backup: BackupPowerStatus, weights: EngineeringWeights): Double {
@@ -59,9 +55,7 @@ fun timePressure(ratio: Double, backup: BackupPowerStatus, weights: EngineeringW
         ratio <= 0.75 -> weights.tThreeQuarters
         else -> weights.tFresh
     }
-    if (backup == BackupPowerStatus.AVAILABLE) {
-        score *= weights.availablePowerFactor
-    }
+    if (backup == BackupPowerStatus.AVAILABLE) score *= weights.availablePowerFactor
     return score
 }
 
@@ -75,20 +69,14 @@ fun priorityParts(
     val sla = StatutorySla.minutesFor(stop.areaType)
     val elapsed = elapsedMinutesSinceAccepted(stop, nowEpochMs)
     val ratio = remainRatio(elapsed, sla)
-
     val U = userScore(stop, weights, enableCustomerPriority)
-
     val E = if (enableFaultSeverity) {
         when (stop.repairUrgency) {
             RepairUrgency.URGENT -> weights.eUrgent
             RepairUrgency.NORMAL -> weights.eNormal
         }
     } else 0.0
-
-    val T = if (enableFaultSeverity) {
-        timePressure(ratio, stop.selfEmergencyPowerStatus, weights)
-    } else 0.0
-
+    val T = if (enableFaultSeverity) timePressure(ratio, stop.selfEmergencyPowerStatus, weights) else 0.0
     val A = if (enableFaultSeverity) {
         when (stop.safetyAccidentFlag) {
             SafetyAccidentFlag.CONFIRMED -> weights.aConfirmed
@@ -96,13 +84,9 @@ fun priorityParts(
             else -> 0.0
         }
     } else 0.0
-
     val P = U + E + T + A
     val lambdaLate = weights.lambdaLateBase + U / weights.lambdaLateUDiv
     return PriorityParts(U, E, T, A, P, ratio, lambdaLate)
 }
 
-/** VROOM 风格：priority clamp 到 0..100。 */
-fun vroomPriority(p: Double): Int = p.roundToInt().coerceIn(0, 100)
-
-private fun Double.roundToInt(): Int = kotlin.math.round(this).toInt()
+fun vroomPriority(p: Double): Int = kotlin.math.round(p).toInt().coerceIn(0, 100)

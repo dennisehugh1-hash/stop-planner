@@ -1,6 +1,0 @@
-﻿work_order_id,nav_display_name,address_text,lon,lat,area_type,repair_urgency,in_official_list,important_user_grade,hospital_level,ownership_scope,accepted_at,symptom
-H-001,名录一级·三级医院（演示）,杭州市西湖区文一路演示地址,120.1265,30.2895,urban,urgent,true,class_i,tertiary,utility,2026-12-07T16:28:00+08:00,影响重要客户
-N-001,普通居民报修（演示）,杭州市拱墅区莫干山路演示地址,120.1250,30.3120,urban,normal,false,none,na,utility,2026-12-07T16:58:00+08:00,一般低压停电
-HOSP-UNLISTED,未入名录医院（演示）,杭州市余杭区演示医院,120.0200,30.2760,urban,normal,false,class_i,tertiary,utility,2026-12-07T16:53:00+08:00,未入名录不得加权
-R-001,农村台区故障（演示）,杭州市临安区演示村,119.7200,30.2330,rural,urgent,false,none,na,utility,2026-12-07T16:23:00+08:00,农村紧急
-INTERNAL,用户内部故障,客户配电室,120.1500,30.3000,urban,urgent,false,none,na,customer_internal,2026-12-07T17:01:00+08:00,应分流告知

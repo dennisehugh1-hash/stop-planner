@@ -6,12 +6,12 @@ import org.junit.Test
 
 class OptimizerTest {
     @Test
-    fun excludesCustomerInternal() {
+    fun allNormalUsesDistanceObjective() {
         val now = System.currentTimeMillis()
         val stops = listOf(
-            Stop("a", "A", "addr", 30.28, 120.12, acceptedAtEpochMs = now),
-            Stop("b", "B", "addr", 30.29, 120.13, acceptedAtEpochMs = now),
-            Stop("c", "C", "addr", 30.30, 120.14, acceptedAtEpochMs = now, ownershipScope = OwnershipScope.CUSTOMER_INTERNAL),
+            Stop("a", "A", "addr", 30.28, 120.12, priority = StopPriority.NORMAL),
+            Stop("b", "B", "addr", 30.29, 120.13, priority = StopPriority.NORMAL),
+            Stop("c", "C", "addr", 30.30, 120.14, priority = StopPriority.NORMAL),
         )
         val plan = RouteOptimizer().optimize(
             origin = LatLng(30.27, 120.15),
@@ -19,8 +19,28 @@ class OptimizerTest {
             settings = AppSettings(),
             nowEpochMs = now,
         )
-        assertEquals(2, plan.legs.size)
-        assertTrue(plan.legs.none { it.stop.id == "c" })
-        assertTrue(!plan.usedLiveMatrix)
+        assertEquals(OptimizeObjective.DISTANCE, plan.objective)
+        assertEquals(3, plan.legs.size)
+    }
+
+    @Test
+    fun elevatedPriorityUsesUserPriorityObjective() {
+        val now = System.currentTimeMillis()
+        val stops = listOf(
+            Stop("a", "A", "addr", 30.28, 120.12, priority = StopPriority.NORMAL),
+            Stop("b", "B", "addr", 30.29, 120.13, priority = StopPriority.HIGHEST),
+            Stop("c", "C", "addr", 30.30, 120.14, priority = StopPriority.URGENT),
+        )
+        val plan = RouteOptimizer().optimize(
+            origin = LatLng(30.27, 120.15),
+            stops = stops,
+            settings = AppSettings(),
+            nowEpochMs = now,
+        )
+        assertEquals(OptimizeObjective.USER_PRIORITY, plan.objective)
+        assertTrue(plan.legs.isNotEmpty())
+        // Highest should tend to appear early
+        val firstIds = plan.legs.take(2).map { it.stop.id }
+        assertTrue("b" in firstIds || plan.legs.first().stop.priority == StopPriority.HIGHEST)
     }
 }

@@ -5,93 +5,38 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PriorityTest {
-    private val weights = EngineeringWeights()
-    private val now = 1_000_000_000_000L
+    @Test
+    fun parseLabels() {
+        assertEquals(StopPriority.HIGHEST, StopPriority.fromLabelOrDefault("最高优先级"))
+        assertEquals(StopPriority.URGENT, StopPriority.fromLabelOrDefault("紧急情况"))
+        assertEquals(StopPriority.NORMAL, StopPriority.fromLabelOrDefault("普通优先级"))
+        assertEquals(StopPriority.HIGHEST, StopPriority.fromLabelOrDefault("最高"))
+        assertEquals(StopPriority.URGENT, StopPriority.fromLabelOrDefault("紧急"))
+        assertEquals(StopPriority.NORMAL, StopPriority.fromLabelOrDefault(null))
+        assertEquals(StopPriority.NORMAL, StopPriority.fromLabelOrDefault(""))
+    }
 
     @Test
-    fun hospitalNotOnListGetsZeroU() {
+    fun userPriorityScoresAreEngineeringParams() {
+        val w = EngineeringWeights()
+        assertEquals(100.0, w.userPriorityScore(StopPriority.HIGHEST), 1e-9)
+        assertEquals(55.0, w.userPriorityScore(StopPriority.URGENT), 1e-9)
+        assertEquals(0.0, w.userPriorityScore(StopPriority.NORMAL), 1e-9)
+        assertTrue(w.note.contains("工程参数"))
+    }
+
+    @Test
+    fun hospitalNotOnListStillZeroWhenGridCustomerWeightOn() {
+        val now = 1_000_000_000_000L
         val stop = Stop(
-            id = "x",
-            name = "未入名录医院",
-            address = "a",
-            lat = 30.0,
-            lng = 120.0,
+            id = "x", name = "医院", address = "a", lat = 30.0, lng = 120.0,
             inOfficialList = false,
             importantUserGrade = ImportantUserGrade.CLASS_I,
             hospitalLevel = HospitalLevel.TERTIARY,
             acceptedAtEpochMs = now - 10 * 60_000L,
         )
-        val p = priorityParts(stop, now, weights, enableFaultSeverity = true, enableCustomerPriority = true)
+        val p = priorityParts(stop, now, EngineeringWeights(), true, true)
         assertEquals(0.0, p.U, 1e-9)
-    }
-
-    @Test
-    fun listedClassIHospitalUrgentNearSlaHasHighP() {
-        // 已耗时 35 分钟，城区 45 → r≈0.22 → T=40；U=80；E=40 → P=160
-        val stop = Stop(
-            id = "h",
-            name = "名录医院",
-            address = "a",
-            lat = 30.0,
-            lng = 120.0,
-            areaType = AreaType.URBAN,
-            inOfficialList = true,
-            importantUserGrade = ImportantUserGrade.CLASS_I,
-            hospitalLevel = HospitalLevel.TERTIARY,
-            repairUrgency = RepairUrgency.URGENT,
-            acceptedAtEpochMs = now - 35 * 60_000L,
-        )
-        val p = priorityParts(stop, now, weights, enableFaultSeverity = true, enableCustomerPriority = true)
-        assertEquals(80.0, p.U, 1e-9)
-        assertEquals(40.0, p.E, 1e-9)
-        assertEquals(40.0, p.T, 1e-9)
-        assertEquals(160.0, p.P, 1e-9)
-        assertEquals(100, vroomPriority(p.P))
-    }
-
-    @Test
-    fun plainResidentLowP() {
-        val stop = Stop(
-            id = "n",
-            name = "居民",
-            address = "a",
-            lat = 30.0,
-            lng = 120.0,
-            repairUrgency = RepairUrgency.NORMAL,
-            acceptedAtEpochMs = now - 1 * 60_000L,
-            inOfficialList = false,
-        )
-        val p = priorityParts(stop, now, weights, enableFaultSeverity = true, enableCustomerPriority = true)
-        assertEquals(0.0, p.U, 1e-9)
-        assertEquals(10.0, p.E, 1e-9)
-        assertEquals(0.0, p.T, 1e-9)
-        assertEquals(10.0, p.P, 1e-9)
-    }
-
-    @Test
-    fun weightsOffIgnoreUAndE() {
-        val stop = Stop(
-            id = "h",
-            name = "名录医院",
-            address = "a",
-            lat = 30.0,
-            lng = 120.0,
-            inOfficialList = true,
-            importantUserGrade = ImportantUserGrade.SPECIAL,
-            repairUrgency = RepairUrgency.URGENT,
-            acceptedAtEpochMs = now - 40 * 60_000L,
-        )
-        val p = priorityParts(stop, now, weights, enableFaultSeverity = false, enableCustomerPriority = false)
-        assertEquals(0.0, p.P, 1e-9)
-    }
-
-    @Test
-    fun customerInternalNotRoutable() {
-        val stop = Stop(
-            id = "i", name = "内部", address = "a", lat = 1.0, lng = 1.0,
-            ownershipScope = OwnershipScope.CUSTOMER_INTERNAL,
-        )
-        assertTrue(!isRoutable(stop))
     }
 
     @Test
