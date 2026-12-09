@@ -33,6 +33,8 @@ Android Studio 打开本仓库根目录（JDK 17+），运行 `app`。
 
 ## 文档
 
+- `docs/使用教程.md` — 面向用户的使用教程
+
 - `docs/reference-app-feature-inventory.md` — 参考产品功能盘点
 - `docs/architecture.md` — 架构说明
 - `docs/spec/` — 电网情景规格（次要）

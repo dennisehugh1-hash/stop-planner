@@ -371,12 +371,6 @@ private fun SettingsPane(vm: AppViewModel, state: UiState) {
             Text(EvidenceNotes.LAYER_C, style = MaterialTheme.typography.labelSmall)
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("关于", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "GridRestore 是多点线路规划 App：导入/手填停靠点 → 自选三档优先级 → 加权规划 → 逐站交棒官方导航。与多点优路无隶属关系。未接入任何第三方 AI。",
-            style = MaterialTheme.typography.bodySmall,
-        )
     }
 }
 
